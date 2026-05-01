@@ -1,133 +1,59 @@
-# Analyze PR
+---
+name: analyze-pr
+description: Analyze a GitHub PR for necessity, description completeness, validation evidence, risk, and merge readiness.
+---
 
-分析 GitHub Pull Request，评估必要性、描述完整性、验证证据、主要风险与是否可直接合入。
+Use concise language. Prioritize root `AGENTS.md` and `.github/PULL_REQUEST_TEMPLATE.md`.
 
-**Repository**: https://github.com/ZhuLinsen/daily_stock_analysis/pulls
+### Step 1: Collect PR baseline
 
-## Usage
+Gather PR metadata, diff, comments, and CI status.
 
-```text
-/analyze-pr <pr_number>
-```
+If CI failed, inspect failed logs first before re-running checks locally.
 
-## Instructions
+### Step 2: Check description completeness
 
-分析时使用简洁中文，优先遵循仓库根目录 `AGENTS.md` 和 `.github/PULL_REQUEST_TEMPLATE.md`。
+Compare PR description against `.github/PULL_REQUEST_TEMPLATE.md`.
 
-### Step 1: 拉取 PR 基本信息
+If PR affects model/API compatibility semantics, fixed request parameters, OpenAI-compatible routing, YAML aliasing, fallback behavior, or runtime config persistence/migration/cleanup, also check whether description includes:
+- official source links/announcements
+- locked dependency/runtime compatibility scope
+- validated call-chain coverage
+- whether old config is preserved/migrated/rewritten
+- minimal rollback path (usually reverting the PR)
 
-```bash
-gh pr view <pr_number> --repo ZhuLinsen/daily_stock_analysis
-gh pr view <pr_number> --repo ZhuLinsen/daily_stock_analysis --comments
-gh pr checks <pr_number> --repo ZhuLinsen/daily_stock_analysis
-gh pr diff <pr_number> --repo ZhuLinsen/daily_stock_analysis
-```
+### Step 3: Prefer CI and diff evidence
 
-如有失败的 CI，优先查看失败日志，而不是立刻在本地重跑全部检查：
+- Use `gh pr checks`, PR diff, existing tests, and workflow logs first.
+- Run minimal local checks only if CI does not cover changed areas or cannot determine risk.
+- Do not switch branches or run `gh pr checkout` by default.
 
-```bash
-gh run view <run_id> --log-failed
-```
+If local validation is required, choose closest checks by surface:
+- Backend: `./scripts/ci_gate.sh` or `python -m py_compile <changed_python_files>`
+- Frontend: `cd apps/dsa-web && npm ci && npm run lint && npm run build`
+- Desktop: build Web first, then Electron
 
-### Step 2: 按仓库模板检查描述完整性
+### Step 4: Evaluate correctness and risk
 
-对照 `.github/PULL_REQUEST_TEMPLATE.md`，确认是否覆盖：
+Focus on:
+- solves a concrete problem without unrelated changes
+- does not break API / Schema / Web / Desktop compatibility
+- does not break fallback/degradation paths, notifications, or release flow
+- no obvious logic bugs, swallowed exceptions, security issues, or undocumented config semantic changes
 
-- `PR Type`
-- `Background And Problem`
-- `Scope Of Change`
-- `Issue Link`
-- `Verification Commands And Results`
-- `Compatibility And Risk`
-- `Rollback Plan`
+### Step 5: Generate review doc
 
-若 PR 涉及第三方模型 / API 兼容语义、请求参数固定值、OpenAI-compatible 路由、YAML alias、fallback 行为或运行时配置保存 / 清理 / 迁移逻辑，还要额外检查描述里是否明确写出：
+Save to `.claude/reviews/prs/pr-<number>.md`.
 
-- 官方来源链接或公告
-- 当前锁定依赖 / 运行时兼容范围（例如 LiteLLM 版本窗口）
-- 已验证的调用链路覆盖面
-- 旧配置是否会被静默改写、清空、迁移或保持不变
-- 最小回滚路径（通常是 revert 本 PR）
+### Allowed without extra confirmation
 
-### Step 3: 优先使用 CI / Diff 证据
+- fetch PR metadata/diff/comments/CI status
+- inspect related code/template/workflow/docs
+- run minimal local validation when necessary
+- write review document
 
-- 先根据 `gh pr checks`、PR diff、现有测试与工作流日志判断问题
-- 仅当 CI 未覆盖改动面、CI 结果不足以定性问题、或需要验证关键回归风险时，再补充本地最小验证
-- 不要默认切换当前分支或执行 `gh pr checkout`
+### Ask user first before
 
-如果必须补本地验证，按改动面选择最接近的检查，例如：
-
-- 后端：`./scripts/ci_gate.sh` 或 `python -m py_compile <changed_python_files>`
-- 前端：`cd apps/dsa-web && npm ci && npm run lint && npm run build`
-- 桌面端：先构建 Web，再构建 Electron
-
-### Step 4: 评估正确性与风险
-
-重点检查：
-
-- 是否解决了明确问题，且没有夹带无关改动
-- 是否破坏 API / Schema / Web / Desktop 兼容性
-- 是否破坏 fallback、降级路径、通知链路或发布流程
-- 是否存在明显逻辑错误、异常吞没、安全问题、配置语义变化未同步文档
-
-### Step 5: 生成评审文档
-
-保存到 `.claude/reviews/prs/pr-<number>.md`
-
-## Output Document Format
-
-```markdown
-# PR #<number> Analysis
-
-**Date**: YYYY-MM-DD
-**Status**: Pending Review
-
-## Findings
-
-- [严重级别] file:line - 问题描述
-
-## Summary
-
-- 必要性：
-- 是否有对应 issue：
-- PR 类型：
-- description 完整性：
-- 验证情况：
-- 主要风险：
-- 是否可直接合入：
-
-## Validation Evidence
-
-- CI 结论：
-- 本地补充验证（如有）：
-
-## Compatibility And Risk
-
-- API / Web / Desktop：
-- 配置 / Docker / GitHub Actions：
-- fallback / 通知 / 报告结构：
-- 第三方依赖 / 官方约束来源：
-- 运行时兼容窗口 / 已覆盖链路：
-- 旧配置迁移或静默改写风险：
-
-## Draft Review Comment
-
-<建议评论内容>
-```
-
-## Allowed Auto-Actions (No Confirmation Needed)
-
-- 拉取 PR 元数据、diff、评论和 CI 状态
-- 阅读相关代码、模板、工作流与文档
-- 在必要时执行最小化本地验证
-- 生成评审文档
-
-## Actions Requiring Confirmation
-
-执行以下动作前，先询问用户：
-
-1. 发布评论
-2. Approve PR
-3. Request changes
-4. Merge PR
-5. 关闭 PR
+1. posting review comments
+2. approving/blocking merge in remote workflow
+3. closing PR

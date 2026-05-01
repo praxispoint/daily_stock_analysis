@@ -1,113 +1,101 @@
 ---
-name: "stock_analyzer"
-description: "分析股票和市场。当用户想要分析单个或多个股票，或进行市场复盘时调用。"
+name: stock-analysis
+description: "Analyze stocks and market reviews. Use when users want to analyze one or more stocks, or request a market recap."
 ---
 
-# 股票分析器
+# Stock Analyzer
 
-本技能基于 `analyzer_service.py` 的逻辑，提供分析股票和整体市场的功能。
+This skill is based on the logic in `analyzer_service.py` and provides capabilities for single-stock analysis, multi-stock analysis, and full market review.
 
-## 输出结构 (`AnalysisResult`)
+## Output Structure (`AnalysisResult`)
 
-分析函数返回一个 `AnalysisResult` 对象（或其列表），该对象具有丰富的结构。以下是其关键组件的简要概述，并附有真实的输出示例：
+Analysis functions return an `AnalysisResult` object (or a list of them) with rich structure. Key components include:
 
-`dashboard` 属性包含核心分析，分为四个主要部分：
-1.  **`core_conclusion`**: 一句话总结、信号类型和仓位建议。
-2.  **`data_perspective`**: 技术数据，包括趋势状态、价格位置、量能分析和筹码结构。
-3.  **`intelligence`**: 定性信息，如新闻、风险警报和积极催化剂。
-4.  **`battle_plan`**: 可操作的策略，包括狙击点（买/卖目标）、仓位策略和风险控制清单。
+The `dashboard` property includes four major sections:
+1. **`core_conclusion`**: one-sentence summary, signal type, and position suggestion.
+2. **`data_perspective`**: technical data including trend status, price position, volume analysis, and chip structure.
+3. **`intelligence`**: qualitative info such as news, risk alerts, and positive catalysts.
+4. **`battle_plan`**: actionable strategy including trigger levels (buy/sell targets), position strategy, and risk-control checklist.
 
-## 配置 (`Config`)
+## Configuration (`Config`)
 
-所有分析函数都可以接受一个可选的 `config` 对象。该对象包含应用程序的所有配置，例如 API 密钥、通知设置和分析参数。
+All analysis functions accept an optional `config` object. It includes app-wide configuration such as API keys, notification settings, and analysis parameters.
 
-如果未提供 `config` 对象，函数将自动使用从 `.env` 文件加载的全局单例实例。
+If no `config` is provided, functions automatically use the global singleton loaded from `.env`.
 
-**参考:** [`Config`](src/config.py)
+**Reference:** [`Config`](src/config.py)
 
-## 函数
+## Functions
 
-### 1. 分析单只股票
+### 1. Analyze a single stock
 
-**描述:** 分析单只股票并返回分析结果。
+**Description:** Analyze one stock and return a result.
 
-**何时使用:** 当用户要求分析特定股票时。
+**When to use:** When the user asks for analysis of a specific stock.
 
-**输入:**
-- `stock_code` (str): 要分析的股票代码。
-- `config` (Config, 可选): 配置对象。默认为 `None`。
-- `full_report` (bool, 可选): 是否生成完整报告。默认为 `False`。
-- `notifier` (NotificationService, 可选): 通知服务对象。默认为 `None`。
+**Input:**
+- `stock_code` (str): stock code to analyze.
+- `config` (Config, optional): configuration object. Default `None`.
+- `full_report` (bool, optional): whether to generate a full report. Default `False`.
+- `notifier` (NotificationService, optional): notification service object. Default `None`.
 
-**输出:** `Optional[AnalysisResult]`
-一个包含分析结果的 `AnalysisResult` 对象，如果分析失败则为 `None`。
+**Output:** `Optional[AnalysisResult]`
+An `AnalysisResult` object if analysis succeeds; otherwise `None`.
 
-**示例:**
-
+**Example:**
 ```python
 from analyzer_service import analyze_stock
 
-# 分析单只股票
-result = analyze_stock("600989")
+# Analyze a single stock
+result = analyze_stock("AAPL")
+
 if result:
-    print(f"股票: {result.name} ({result.code})")
-    print(f"情绪得分: {result.sentiment_score}")
-    print(f"操作建议: {result.operation_advice}")
+    print(f"Stock: {result.name} ({result.code})")
+    print(f"Sentiment score: {result.sentiment_score}")
+    print(f"Advice: {result.operation_advice}")
 ```
 
-**参考:** [`analyze_stock`](./analyzer_service.py)
+**Reference:** [`analyze_stock`](./analyzer_service.py)
 
-### 2. 分析多只股票
+### 2. Analyze multiple stocks
 
-**描述:** 分析一个股票列表并返回分析结果列表。
+**Description:** Analyze a list of stocks and return a list of results.
 
-**何时使用:** 当用户想要一次分析多只股票时。
+**When to use:** When the user wants to analyze multiple stocks at once.
 
-**输入:**
-- `stock_codes` (List[str]): 要分析的股票代码列表。
-- `config` (Config, 可选): 配置对象。默认为 `None`。
-- `full_report` (bool, 可选): 是否为每只股票生成完整报告。默认为 `False`。
-- `notifier` (NotificationService, 可选): 通知服务对象。默认为 `None`。
+**Input:**
+- `stock_codes` (List[str]): list of stock codes.
+- `config` (Config, optional): configuration object. Default `None`.
+- `full_report` (bool, optional): whether to generate full reports per stock. Default `False`.
+- `notifier` (NotificationService, optional): notification service object. Default `None`.
 
-**输出:** `List[AnalysisResult]`
-一个 `AnalysisResult` 对象列表。
+**Output:** `List[AnalysisResult]`
+A list of `AnalysisResult` objects.
 
-**示例:**
-
+**Example:**
 ```python
 from analyzer_service import analyze_stocks
 
-# 分析多只股票
-results = analyze_stocks(["600989", "000001"])
+# Analyze multiple stocks
+results = analyze_stocks(["AAPL", "TSLA"])
+
 for result in results:
-    print(f"股票: {result.name}, 操作建议: {result.operation_advice}")
+    print(f"Stock: {result.name}, Advice: {result.operation_advice}")
 ```
 
-**参考:** [`analyze_stocks`](./analyzer_service.py)
+**Reference:** [`analyze_stocks`](./analyzer_service.py)
 
+### 3. Perform market review
 
-### 3. 执行大盘复盘
+**Description:** Run a full market review and return a report.
 
-**描述:** 对整体市场进行复盘并返回一份报告。
+**When to use:** When the user requests a market overview, summary, or recap.
 
-**何时使用:** 当用户要求市场概览、摘要或复盘时。
+**Input:**
+- `config` (Config, optional): configuration object. Default `None`.
+- `notifier` (NotificationService, optional): notification service object. Default `None`.
 
-**输入:**
-- `config` (Config, 可选): 配置对象。默认为 `None`。
-- `notifier` (NotificationService, 可选): 通知服务对象。默认为 `None`。
+**Output:** `Optional[str]`
+A market review report string if successful; otherwise `None`.
 
-**输出:** `Optional[str]`
-一个包含市场复盘报告的字符串，如果失败则为 `None`。
-
-**示例:**
-
-```python
-from analyzer_service import perform_market_review
-
-# 执行大盘复盘
-report = perform_market_review()
-if report:
-    print(report)
-```
-
-**参考:** [`perform_market_review`](./analyzer_service.py)
+**Reference:** [`perform_market_review`](./analyzer_service.py)

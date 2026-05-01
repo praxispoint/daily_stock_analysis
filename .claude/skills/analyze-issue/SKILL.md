@@ -1,124 +1,60 @@
-# Analyze Issue
+---
+name: analyze-issue
+description: Analyze a GitHub issue for validity, priority, repository ownership, and recommended next action.
+---
 
-分析 GitHub Issue，判断其真实性、优先级、仓库责任边界与建议动作。
+Use concise language and follow root `AGENTS.md` first.
 
-**Repository**: https://github.com/ZhuLinsen/daily_stock_analysis/issues
+### Step 1: Gather issue information
 
-## Usage
+Collect issue body, comments, reproduction context, and reported environment/version details.
 
-```text
-/analyze-issue <issue_number>
-```
+For bug reports, check whether issue template data includes:
+- whether user synced to latest version
+- commit hash / version baseline
+- runtime environment and reproduction steps
+- logs or error messages
 
-## Instructions
+### Step 2: Answer 4 core questions
 
-分析时使用简洁中文，优先遵循仓库根目录 `AGENTS.md`。
+1. Is the version baseline clear?
+2. Is the issue real and verifiable?
+3. Is it within repository responsibility?
+4. Is immediate action justified?
 
-### Step 1: 拉取 Issue 信息
+### Step 3: Validate with repository evidence
 
-```bash
-gh issue view <issue_number> --repo ZhuLinsen/daily_stock_analysis
-gh issue view <issue_number> --repo ZhuLinsen/daily_stock_analysis --comments
-```
+- Read related code, config, tests, scripts, workflows, and docs.
+- If issue touches API, data fallback, reports, notifications, auth, desktop, or release flows, explicitly state impact surface.
+- Determine whether this is a real bug, environment/config issue, usage issue, or external dependency issue.
+- If it may already be fixed, verify current code instead of relying on issue text.
 
-如为 bug，优先核对 issue 模板中是否提供了以下信息：
+### Step 4: Produce conclusion
 
-- 是否已同步到最新版本
-- commit hash / 版本基线
-- 运行环境与复现步骤
-- 日志或报错信息
+Include at least:
+- `Version baseline`: latest / not-latest / missing
+- `Reasonable`: yes/no + reason
+- `Is issue`: yes/no + reason
+- `Easy to fix`: yes/no + difficulty
+- `Verdict`: valid / partially valid / invalid
+- `Category`: bug / feature / docs / question / external
+- `Priority`: P0 / P1 / P2 / P3
+- `Difficulty`: easy / medium / hard
+- `Recommended action`: fix now / schedule fix / docs clarification / close
 
-### Step 2: 回答 4 个核心问题
+### Step 5: Write analysis doc
 
-1. 版本是否明确
-2. 问题是否真实且可验证
-3. 是否属于仓库责任边界
-4. 是否值得立即处理
+Save to `.claude/reviews/issues/issue-<number>.md`.
 
-### Step 3: 结合仓库现状做证据检查
+### Allowed without extra confirmation
 
-- 阅读相关代码、配置、测试、脚本、工作流与文档
-- 如果问题涉及 API、数据源 fallback、报告生成、通知发送、认证、桌面端、发布流程，明确写出影响面
-- 判断是实际 bug、环境配置问题、使用方式问题、还是外部依赖问题
-- 如怀疑已被修复，检查当前代码而不是只看 issue 描述
+- fetch issue details/comments
+- inspect code/config/workflows/docs
+- generate analysis document
 
-### Step 4: 形成结论
+### Ask user first before
 
-至少给出以下字段：
-
-- `版本基线`：最新 / 非最新 / 未提供
-- `是否合理`：是/否 + 理由
-- `是否是 issue`：是/否 + 理由
-- `是否好解决`：是/否 + 难点
-- `结论`：`成立 / 部分成立 / 不成立`
-- `分类`：`bug / feature / docs / question / external`
-- `优先级`：`P0 / P1 / P2 / P3`
-- `难度`：`easy / medium / hard`
-- `建议动作`：`立即修复 / 排期修复 / 文档澄清 / 关闭`
-
-### Step 5: 生成分析文档
-
-保存到 `.claude/reviews/issues/issue-<number>.md`
-
-## Output Document Format
-
-```markdown
-# Issue #<number> Analysis
-
-**Date**: YYYY-MM-DD
-**Status**: Pending Review
-
-## Summary
-
-- 版本基线：
-- 是否合理：
-- 是否是 issue：
-- 是否好解决：
-- 结论：
-- 分类：
-- 优先级：
-- 难度：
-- 建议动作：
-
-## Evidence
-
-- 关键 issue 信息：
-- 关键代码/脚本/工作流证据：
-
-## Impact Scope
-
-- 受影响模块：
-- 受影响运行路径（本地 / Docker / GitHub Actions / API / Web / Desktop）：
-
-## Root Cause / Main Reasoning
-
-<根因或主要判断依据>
-
-## Proposed Handling
-
-<建议修复、澄清或关闭方式>
-
-## Risks And Rollback
-
-- 风险点：
-- 若修复，回滚方式：
-
-## Draft Reply
-
-<建议回复内容>
-```
-
-## Allowed Auto-Actions (No Confirmation Needed)
-
-- 拉取 issue 详情与评论
-- 阅读相关代码、配置、脚本、工作流和文档
-- 生成分析文档
-
-## Actions Requiring Confirmation
-
-执行以下动作前，先询问用户：
-
-1. 添加或修改标签
-2. 在 issue 下评论
-3. 关闭 issue
-4. 开始修复 issue
+1. adding/modifying labels
+2. posting an issue comment
+3. closing an issue
+4. starting implementation fix
